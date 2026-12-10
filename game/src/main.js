@@ -49,12 +49,15 @@ function go(name, fade = 0.25) {
 // ---------------------------------------------------------- điều khiển
 const keys = new Set();
 let music = null, helpOn = true;
+// Bố cục phím kiểu MOBA / ARPG: chuột phải đi (giữ để đi theo con trỏ), chuột trái đánh, Q W E R + D F ra chiêu,
+// Shift lăn né, Space nhảy, mũi tên cũng đi được. T ngồi ghế, N hồi sinh quái, Z cất / rút kiếm.
 addEventListener('keydown', (e) => {
   keys.add(e.code);
-  if (e.code === 'KeyE') trySit();
-  if (e.code === 'Space') { e.preventDefault(); jump(); }
+  if (/^(Key[QWERDFTZN]|Space|Arrow)/.test(e.code)) e.preventDefault();
+  if (e.code === 'KeyT') trySit();
+  if (e.code === 'Space') jump();
   if (!e.repeat) combat.input(e.code);
-  if (e.code === 'KeyR' && !e.repeat) enemies.reset();
+  if (e.code === 'KeyN' && !e.repeat) enemies.reset();
   if (e.code === 'KeyM' && music) music.paused ? music.play() : music.pause();
   if (e.code === 'KeyH') { helpOn = !helpOn; $('help').style.display = helpOn ? '' : 'none'; }
 });
@@ -62,10 +65,47 @@ addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
 
 const cam = { yaw: P.heading + Math.PI, pitch: 0.28, dist: 4.2, target: new THREE.Vector3() };
-let drag = null;
-renderer.domElement.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, moved: 0 }; renderer.domElement.setPointerCapture(e.pointerId); });
-renderer.domElement.addEventListener('pointerup', (e) => { if (drag && drag.moved < 6 && e.button === 0) combat.input('KeyJ'); drag = null; });   // bấm chuột = chém
+let drag = null, rightHeld = false;
+const mouse = new THREE.Vector2(0, 0), ray = new THREE.Raycaster(), _hit = new THREE.Vector3();
+// điểm trên mặt đất dưới con trỏ: dò theo tia từ máy quay (địa hình là lưới độ cao nên đi từng bước là đủ)
+function groundPick() {
+  ray.setFromCamera(mouse, camera);
+  const o = ray.ray.origin, d = ray.ray.direction;
+  let prev = 0;
+  for (let t = 0.5; t < 160; t += t < 20 ? 0.25 : 1) {
+    const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t;
+    if (y <= heightAt(x, z)) {                             // tinh lại giữa bước trước và bước này
+      let a = prev, b = t;
+      for (let k = 0; k < 8; k++) { const m = (a + b) / 2; if (o.y + d.y * m <= heightAt(o.x + d.x * m, o.z + d.z * m)) b = m; else a = m; }
+      const hx = o.x + d.x * b, hz = o.z + d.z * b;
+      return _hit.set(hx, heightAt(hx, hz), hz);
+    }
+    prev = t;
+  }
+  return null;
+}
+// vòng đánh dấu chỗ bấm đi
+const marker = new THREE.Mesh(new THREE.RingGeometry(0.18, 0.26, 24), new THREE.MeshBasicMaterial({ color: 0x9cff8a, transparent: true, depthWrite: false }));
+marker.rotation.x = -Math.PI / 2; marker.visible = false; marker.userData.t = 0; scene.add(marker);
+function moveTo(showMark) {
+  const g = groundPick(); if (!g) return;
+  P.moveTarget = g.clone();
+  if (showMark) { marker.position.copy(g); marker.position.y += 0.04; marker.visible = true; marker.userData.t = 0; }
+}
+const setMouse = (e) => mouse.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  setMouse(e); renderer.domElement.setPointerCapture(e.pointerId);
+  if (e.button === 2) { rightHeld = true; if (P.mode === 'move') moveTo(true); else if (P.mode === 'sit') standUp(); return; }
+  drag = { x: e.clientX, y: e.clientY, moved: 0 };
+});
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (e.button === 2) { rightHeld = false; return; }
+  if (drag && drag.moved < 6 && e.button === 0) combat.input('Mouse0');   // bấm chuột trái = chém
+  drag = null;
+});
 renderer.domElement.addEventListener('pointermove', (e) => {
+  setMouse(e);
   if (!drag) return;
   drag.moved += Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y);
   cam.yaw -= (e.clientX - drag.x) * 0.006; cam.pitch += (e.clientY - drag.y) * 0.004;
@@ -102,7 +142,7 @@ function standUp() {
 const COL = world.colliders.map(([x, z, r]) => ({ x, z, r: Math.max(r, 0.25) + 0.25 }));
 const combat = makeCombat({ scene, camera, linh, P, go, heightAt, colliders: COL, keys, spawn: new THREE.Vector3(...world.spawn) });
 combat.bind({
-  camYaw: () => cam.yaw,
+  camYaw: () => cam.yaw, aim: () => groundPick(),
   setCur: (a, fade) => { if (a !== cur) { a.reset(); a.setEffectiveWeight(1); a.play(); cur.crossFadeTo(a, fade, false); cur = a; } },
 });
 go('Sword_Idle', 0);
@@ -131,13 +171,20 @@ function update(dt) {
   // hướng theo máy quay
   fwd.set(-Math.sin(cam.yaw), 0, -Math.cos(cam.yaw)); right.set(-fwd.z, 0, fwd.x);
   mv.set(0, 0, 0);
-  if (keys.has('KeyW') || keys.has('ArrowUp')) mv.add(fwd);
-  if (keys.has('KeyS') || keys.has('ArrowDown')) mv.sub(fwd);
-  if (keys.has('KeyD') || keys.has('ArrowRight')) mv.add(right);
-  if (keys.has('KeyA') || keys.has('ArrowLeft')) mv.sub(right);
-  const run = keys.has('ShiftLeft') || keys.has('ShiftRight');
+  if (keys.has('ArrowUp')) mv.add(fwd);
+  if (keys.has('ArrowDown')) mv.sub(fwd);
+  if (keys.has('ArrowRight')) mv.add(right);
+  if (keys.has('ArrowLeft')) mv.sub(right);
+  if (mv.lengthSq() > 0) P.moveTarget = null;               // phím mũi tên huỷ lệnh đi bằng chuột
+  else if (P.mode === 'move' && rightHeld) moveTo(false);   // giữ chuột phải: đi theo con trỏ
+  if (P.moveTarget && P.mode === 'move') {
+    const dx = P.moveTarget.x - P.pos.x, dz = P.moveTarget.z - P.pos.z;
+    if (Math.hypot(dx, dz) < 0.25) P.moveTarget = null; else mv.set(dx, 0, dz);
+  }
+  const run = !(keys.has('ControlLeft') || keys.has('ControlRight'));   // mặc định chạy, giữ Ctrl để đi bộ
+  if (marker.visible) { marker.userData.t += dt; marker.scale.setScalar(1 + marker.userData.t * 1.5); marker.material.opacity = Math.max(0, 1 - marker.userData.t * 2); if (marker.userData.t > 0.5) marker.visible = false; }
 
-  if (P.mode === 'sit' && mv.lengthSq() > 0) standUp();
+  if (P.mode === 'sit' && mv.lengthSq() > 0) { P.moveTarget = null; standUp(); }
   if (P.mode === 'move') {
     let want = 0;
     if (mv.lengthSq() > 0) {
@@ -200,7 +247,7 @@ function update(dt) {
   const ps = P.mode === 'sit' ? 'up' : nearBench() ? 'sit' : '';
   if (ps !== promptState) {
     promptState = ps; $('prompt').style.display = ps ? '' : 'none';
-    if (ps) $('prompt').innerHTML = ps === 'up' ? 'Nhấn <b>E</b> hoặc phím đi để đứng dậy' : 'Nhấn <b>E</b> để ngồi';
+    if (ps) $('prompt').innerHTML = ps === 'up' ? 'Nhấn <b>T</b> hoặc bấm đi để đứng dậy' : 'Nhấn <b>T</b> để ngồi';
   }
 
   // máy quay bám theo, không chui xuống đất
@@ -242,7 +289,8 @@ $('ltext').textContent = 'Đang dựng shader…';
 await renderer.compileAsync(scene, camera);   // dựng shader trước (khi mọi ô cây/hoa còn hiện) để khung đầu không bị khựng
 W.cullFar(camera.position);
 loop();
-window.__game = { P, cam, camera, linh, combat, enemies, soldiers, scene, renderer, keys, step, post, render: () => post.render() };     // để kiểm tra
+window.__game = { P, cam, camera, linh, combat, enemies, soldiers, scene, renderer, keys, step, post, render: () => post.render(),
+  heightAt, world, aim: () => groundPick()?.clone() ?? null, mouse };     // để kiểm tra
 window.__GAME__ = window.__game;   // tên theo skill game-qa
 // trạng thái game dạng JSON gọn cho kiểm thử tự động / agent (không cần nhìn ảnh)
 const r1 = (v) => Math.round(v * 10) / 10;
@@ -253,7 +301,9 @@ window.render_game_to_text = () => {
   return JSON.stringify({
     coords: 'three.js: y lên, mét', mode: P.mode, armed: combat.armed, gfx: post.name,
     player: { x: r1(P.pos.x), y: r1(P.pos.y), z: r1(P.pos.z), heading: r1(P.heading), speed: r1(P.speed), air: P.air, hp: P.hp },
-    enemies: near, info: { calls: renderer.info.render.calls, tris: renderer.info.render.triangles },
+    enemies: near,
+    boss: { hp: Math.round(enemies.boss.hp), alive: enemies.boss.alive, state: enemies.boss.state, x: r1(enemies.boss.root.position.x), z: r1(enemies.boss.root.position.z) },
+    info: { calls: renderer.info.render.calls, tris: renderer.info.render.triangles },
   });
 };
 // chạy game nhanh một khoảng thời gian cố định (bước 1/60 s), độc lập với requestAnimationFrame

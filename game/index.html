@@ -4,6 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Linh — Cánh đồng</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Cpath d=%22M3 13 13 3M11 3h2v2%22 stroke=%22%23ffd36a%22 stroke-width=%222%22/%3E%3C/svg%3E" />
   <style>
     html, body { margin: 0; height: 100%; overflow: hidden; background: #9cc4e4; font-family: "Segoe UI", system-ui, sans-serif; }
     canvas { display: block; }
@@ -22,14 +23,13 @@
 <body>
   <div id="loading"><div id="ltext">Đang tải cánh đồng…</div><button id="start">Bắt đầu</button></div>
   <div id="help">
-    <b>W A S D</b> / mũi tên: đi &nbsp;·&nbsp; giữ <b>Shift</b>: chạy &nbsp;·&nbsp; <b>Space</b>: nhảy<br />
-    <b>Kéo chuột</b>: xoay máy quay &nbsp;·&nbsp; <b>lăn chuột</b>: gần / xa<br />
-    <b>J</b> / bấm chuột: chém · <b>K</b>: xoáy kiếm · <b>L</b>: lướt chém · <b>U</b>: kiếm khí · <b>F</b>: cất / rút kiếm<br />
-    <b>I</b>: Thiên Kiếm Trảm · <b>O</b>: Vạn Kiếm Vũ · <b>P</b>: Nhất Thiểm<br />
-    <b>Q</b>: lăn né · <b>Space</b> nhảy để tránh sóng dậm đất của boss · <b>R</b>: hồi sinh quái + boss<br />
-    <b>E</b>: ngồi ghế (khi đứng gần) &nbsp;·&nbsp; <b>M</b>: tắt / bật nhạc &nbsp;·&nbsp; <b>G</b>: đổi mức đồ họa (thấp / vừa / cao) &nbsp;·&nbsp; <b>H</b>: ẩn hướng dẫn
+    <b>Chuột phải</b>: đi tới chỗ bấm (giữ để đi theo chuột) · <b>mũi tên</b>: đi · giữ <b>Ctrl</b>: đi bộ · <b>Space</b>: nhảy<br />
+    <b>Chuột trái</b>: chém · <b>kéo chuột trái</b>: xoay máy quay · <b>lăn chuột</b>: gần / xa · chiêu bắn theo hướng con trỏ<br />
+    <b>Q</b>: Lướt chém · <b>W</b>: Xoáy kiếm · <b>E</b>: Kiếm khí · <b>R</b>: Vạn Kiếm Vũ (chiêu cuối)<br />
+    <b>D</b>: Thiên Kiếm Trảm · <b>F</b>: Nhất Thiểm · <b>Shift</b>: lăn né (miễn sát thương) · <b>Z</b>: cất / rút kiếm<br />
+    <b>T</b>: ngồi ghế · <b>N</b>: hồi sinh quái + boss · <b>M</b>: nhạc · <b>G</b>: mức đồ họa (thấp / vừa / cao) · <b>H</b>: ẩn hướng dẫn
   </div>
-  <div id="prompt">Nhấn <b>E</b> để ngồi</div>
+  <div id="prompt">Nhấn <b>T</b> để ngồi</div>
   <div id="fps"></div>
   <script type="module" src="/src/main.js"></script>
 </body>

@@ -250,7 +250,9 @@ export function makeCombat({ scene, camera, linh, P, go, heightAt, colliders, ke
         r.g.rotation.set(Math.PI, 0, 0); r.g.rotateY(r.a);
         if (r.state === 'wait' && r.t > 0) {
           r.state = 'fall'; r.from = r.g.position.clone();
-          r.to = (r.target && r.target.alive !== false ? r.target.root.position.clone() : r.point.clone());
+          // mục tiêu đã chết trước khi kiếm rơi (bộ test bắt được): rơi xuống chỗ nó vừa đứng, không thì quanh người chơi
+          r.to = r.target ? r.target.root.position.clone()
+            : r.point ? r.point.clone() : P.pos.clone().add(new THREE.Vector3(Math.cos(r.a) * 3, 0, Math.sin(r.a) * 3));
           r.to.y = heightAt(r.to.x, r.to.z);
           r.t = 0;
         }
@@ -266,7 +268,7 @@ export function makeCombat({ scene, camera, linh, P, go, heightAt, colliders, ke
       } else if (r.state === 'stuck') {
         ghostMat.opacity = 0.75;
         r.g.scale.setScalar(1.6 * Math.max(0.01, 1 - r.t / 0.6));
-        if (r.t > 0.6) { scene.remove(r.g); rainSwords.splice(i, 1); }
+        if (r.t > 0.6) { scene.remove(r.g); r.g.traverse((o) => o.geometry?.dispose()); rainSwords.splice(i, 1); }   // vật liệu ghostMat dùng chung: giữ
       }
     }
   }
@@ -331,14 +333,16 @@ export function makeCombat({ scene, camera, linh, P, go, heightAt, colliders, ke
 
   // HUD kỹ năng
   const SK = {
-    slash: { key: 'J', name: 'Chém', cd: 0 },
-    spin: { key: 'K', name: 'Xoáy kiếm', cd: 3.0 },
-    dash: { key: 'L', name: 'Lướt chém', cd: 2.5 },
-    wave: { key: 'U', name: 'Kiếm khí', cd: 2.0 },
-    leap: { key: 'I', name: 'Thiên Kiếm Trảm', cd: 8, special: true },
-    rain: { key: 'O', name: 'Vạn Kiếm Vũ', cd: 12, special: true },
-    flash: { key: 'P', name: 'Nhất Thiểm', cd: 6, special: true },
+    // bố cục kiểu MOBA / ARPG: chuột trái đánh thường, Q W E R bốn chiêu (R là chiêu cuối), D F hai chiêu phụ
+    slash: { key: 'Chuột', code: 'Mouse0', name: 'Chém', cd: 0 },
+    dash: { key: 'Q', code: 'KeyQ', name: 'Lướt chém', cd: 2.5 },
+    spin: { key: 'W', code: 'KeyW', name: 'Xoáy kiếm', cd: 3.0 },
+    wave: { key: 'E', code: 'KeyE', name: 'Kiếm khí', cd: 2.0 },
+    rain: { key: 'R', code: 'KeyR', name: 'Vạn Kiếm Vũ', cd: 12, special: true },
+    leap: { key: 'D', code: 'KeyD', name: 'Thiên Kiếm Trảm', cd: 8, special: true },
+    flash: { key: 'F', code: 'KeyF', name: 'Nhất Thiểm', cd: 6, special: true },
   };
+  const BY_CODE = Object.fromEntries(Object.entries(SK).map(([id, s]) => [s.code, id]));
   const bar = document.createElement('div');
   bar.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:10px;z-index:2;user-select:none';
   for (const [id, s] of Object.entries(SK)) {
@@ -350,10 +354,10 @@ export function makeCombat({ scene, camera, linh, P, go, heightAt, colliders, ke
     s.el = b; s.cover = b.querySelector('i'); s.left = 0; bar.appendChild(b);
   }
   const fbtn = document.createElement('div');
-  fbtn.style.cssText = SK.slash.el.style.cssText; fbtn.style.width = '74px'; fbtn.innerHTML = '<b style="font-size:18px;color:#ffe9b0">F</b><span>Cất kiếm</span>';
+  fbtn.style.cssText = SK.slash.el.style.cssText; fbtn.style.width = '74px'; fbtn.innerHTML = '<b style="font-size:18px;color:#ffe9b0">Z</b><span>Cất kiếm</span>';
   bar.appendChild(fbtn); document.body.appendChild(bar);
   const score = document.createElement('div');
-  score.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);color:#fff;font:600 16px "Segoe UI",sans-serif;' +
+  score.style.cssText = 'position:fixed;top:30px;right:12px;color:#fff;font:600 16px "Segoe UI",sans-serif;' +
     'background:rgba(20,30,45,.45);padding:6px 16px;border-radius:16px;z-index:2';
   document.body.appendChild(score);
   let total = 0, combo = 0, comboT = 0, best = 0;
@@ -382,22 +386,26 @@ export function makeCombat({ scene, camera, linh, P, go, heightAt, colliders, ke
     if (best !== null) P.heading = best;
   }
 
-  function moveDir() {                                   // nếu đang giữ phím đi thì đánh theo hướng đó
-    const yaw = camYaw(); const f = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)), r = new THREE.Vector3(-f.z, 0, f.x);
-    const v = new THREE.Vector3();
-    if (keys.has('KeyW') || keys.has('ArrowUp')) v.add(f);
-    if (keys.has('KeyS') || keys.has('ArrowDown')) v.sub(f);
-    if (keys.has('KeyD') || keys.has('ArrowRight')) v.add(r);
-    if (keys.has('KeyA') || keys.has('ArrowLeft')) v.sub(r);
-    if (v.lengthSq() > 0) P.heading = Math.atan2(v.x, v.z);
+  // hướng ra chiêu: đang giữ phím mũi tên thì theo phím, không thì quay về phía con trỏ chuột trên mặt đất
+  const _f = new THREE.Vector3(), _r = new THREE.Vector3(), _v = new THREE.Vector3();
+  function moveDir() {
+    const yaw = camYaw(); _f.set(-Math.sin(yaw), 0, -Math.cos(yaw)); _r.set(-_f.z, 0, _f.x); _v.set(0, 0, 0);
+    if (keys.has('ArrowUp')) _v.add(_f);
+    if (keys.has('ArrowDown')) _v.sub(_f);
+    if (keys.has('ArrowRight')) _v.add(_r);
+    if (keys.has('ArrowLeft')) _v.sub(_r);
+    if (_v.lengthSq() > 0) { P.heading = Math.atan2(_v.x, _v.z); return; }
+    const a = aim();
+    if (a && Math.hypot(a.x - P.pos.x, a.z - P.pos.z) > 0.3) P.heading = Math.atan2(a.x - P.pos.x, a.z - P.pos.z);
   }
-  let camYaw = () => 0;
+  let camYaw = () => 0, aim = () => null;
 
   function start(id) {
-    if (!armed || P.air || !(P.mode === 'move' || (P.mode === 'skill' && skill?.id === 'slash' && skill.canChain))) return;
+    if (P.air || !(P.mode === 'move' || (P.mode === 'skill' && skill?.id === 'slash' && skill.canChain))) return;
     const s = SK[id]; if (s.left > 0) return;
     if (P.mode === 'skill' && id !== 'slash') return;
-    sfx.unlock();
+    if (!armed) setArmed(true);                          // dùng chiêu thì tự rút kiếm
+    sfx.unlock(); P.moveTarget = null;
     moveDir(); faceTarget(id === 'dash' ? 7 : id === 'wave' ? 14 : id === 'leap' ? 8 : id === 'flash' ? 10 : 4.5, id === 'wave' || id === 'flash' ? 0.6 : 1.2);
     const chain = P.mode === 'skill';
     P.mode = 'skill'; P.speed = 0; s.left = s.cd;
@@ -501,7 +509,9 @@ export function makeCombat({ scene, camera, linh, P, go, heightAt, colliders, ke
   function post(dt) {                                       // sau khi xương đã cập nhật
     for (let i = fx.length - 1; i >= 0; i--) {
       const f = fx[i]; f.t += dt; f.tick(f.obj, f.t);
-      if (f.t > f.life) { scene.remove(f.obj); fx.splice(i, 1); }
+      if (f.t > f.life) {                                  // hiệu ứng tạm: hình khối + vật liệu tạo riêng, giải phóng luôn
+        scene.remove(f.obj); f.obj.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); fx.splice(i, 1);
+      }
     }
     updateRain(dt);
     sword.updateWorldMatrix(true, true);
@@ -556,7 +566,7 @@ export function makeCombat({ scene, camera, linh, P, go, heightAt, colliders, ke
   hpBox.style.cssText = 'position:fixed;left:16px;bottom:92px;width:260px;z-index:2;color:#fff;font:600 13px "Segoe UI",sans-serif;user-select:none';
   hpBox.innerHTML = '<div>Linh <span id="hpTxt"></span></div><div style="height:14px;background:rgba(0,0,0,.45);border-radius:7px;overflow:hidden;margin-top:3px">' +
     '<div id="hpFill" style="height:100%;width:100%;background:linear-gradient(90deg,#3ad17a,#9be86a);transition:width .15s"></div></div>' +
-    '<div style="margin-top:4px;font-weight:400;opacity:.85"><b style="color:#ffe9b0">Q</b>: lăn né &nbsp; <b style="color:#ffe9b0">R</b>: hồi sinh quái + boss</div>';
+    '<div style="margin-top:4px;font-weight:400;opacity:.85"><b style="color:#ffe9b0">Shift</b>: lăn né &nbsp; <b style="color:#ffe9b0">N</b>: hồi sinh quái + boss</div>';
   document.body.appendChild(hpBox);
   const vign = document.createElement('div');
   vign.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:1;box-shadow:inset 0 0 160px 40px rgba(220,30,30,0)';
@@ -595,7 +605,7 @@ export function makeCombat({ scene, camera, linh, P, go, heightAt, colliders, ke
 
   function startRoll() {
     if (P.mode !== 'move' || P.air || roll) return;
-    moveDir();
+    moveDir(); P.moveTarget = null;
     P.mode = 'roll'; P.speed = 0;
     const a = A.Roll; a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; setCur(a, 0.06); a.timeScale = 1.7;
     roll = { t: 0, h: P.heading, dur: (I.Roll?.duration || 1.47) / 1.7 };
@@ -632,15 +642,9 @@ export function makeCombat({ scene, camera, linh, P, go, heightAt, colliders, ke
   }
 
   function input(code) {
-    if (code === 'KeyQ') { startRoll(); return; }
-    if (code === 'KeyJ') start('slash');
-    else if (code === 'KeyK') start('spin');
-    else if (code === 'KeyL') start('dash');
-    else if (code === 'KeyU') start('wave');
-    else if (code === 'KeyI') start('leap');
-    else if (code === 'KeyO') start('rain');
-    else if (code === 'KeyP') start('flash');
-    else if (code === 'KeyF' && P.mode === 'move') { setArmed(!armed); sfx.unlock(); }
+    if (code === 'ShiftLeft' || code === 'ShiftRight') { startRoll(); return; }   // Shift: lăn né (có miễn sát thương)
+    if (BY_CODE[code]) start(BY_CODE[code]);
+    else if (code === 'KeyZ' && P.mode === 'move') { setArmed(!armed); sfx.unlock(); }
   }
 
   const gq = { w: new THREE.Quaternion(), p: new THREE.Quaternion(), d: new THREE.Quaternion() };
@@ -676,7 +680,11 @@ export function makeCombat({ scene, camera, linh, P, go, heightAt, colliders, ke
     setTargets(fn) { extra = fn; }, addShake(v) { shake = Math.max(shake, v); },
     get timeScale() { return hitstop > 0 ? 0.08 : 1; },
     get shake() { const s = shake; shake = Math.max(0, shake - 0.016); return s; },
-    bind(o) { camYaw = o.camYaw; setCur = o.setCur; },
+    bind(o) { camYaw = o.camYaw; setCur = o.setCur; if (o.aim) aim = o.aim; },
+    // để kiểm thử: hồi chiêu còn lại (giây) và chiêu đang ra
+    get skills() { return Object.fromEntries(Object.entries(SK).map(([id, s]) => [id, { key: s.key, left: +s.left.toFixed(2) }])); },
+    get skill() { return skill?.id || null; },
+    resetCooldowns() { for (const s of Object.values(SK)) s.left = 0; },
     dummies, sword,
   };
 }
