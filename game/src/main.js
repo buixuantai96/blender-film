@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { loadWorld, shared } from './world.js';
 import { makeGrass, makeLeaves } from './grass.js';
+import { makeFauna } from './fauna.js';
 import { loadLinh } from './linh.js';
 import { makeCombat } from './combat.js';
 import { makeEnemies, loadBossRock } from './enemies.js';
@@ -30,6 +31,7 @@ const linh = await loadLinh(scene);
 const post = makePost(renderer, scene, camera);
 const grass = makeGrass(scene, W);
 const leaves = makeLeaves(scene, W.heightAt);
+const fauna = makeFauna(scene, W.heightAt);
 const { world, heightAt } = W;
 
 // ---------------------------------------------------------- trạng thái người chơi
@@ -48,7 +50,7 @@ function go(name, fade = 0.25) {
 
 // ---------------------------------------------------------- điều khiển
 const keys = new Set();
-let music = null, helpOn = true;
+let music = null, battle = null, helpOn = true;
 // Bố cục phím kiểu MOBA / ARPG: chuột phải đi (giữ để đi theo con trỏ), chuột trái đánh, Q W E R + D F ra chiêu,
 // Shift lăn né, Space nhảy, mũi tên cũng đi được. T ngồi ghế, N hồi sinh quái, Z cất / rút kiếm.
 addEventListener('keydown', (e) => {
@@ -58,7 +60,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Space') jump();
   if (!e.repeat) combat.input(e.code);
   if (e.code === 'KeyN' && !e.repeat) enemies.reset();
-  if (e.code === 'KeyM' && music) music.paused ? music.play() : music.pause();
+  if (e.code === 'KeyM' && music) { const off = !music.paused; for (const a of [music, battle]) off ? a.pause() : a.play(); }
   if (e.code === 'KeyH') { helpOn = !helpOn; $('help').style.display = helpOn ? '' : 'none'; }
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
@@ -272,8 +274,27 @@ function step(dt) {
   update(dt);
   grass.update(shared.time.value, P.pos);
   leaves.update(shared.time.value, dt, P.pos, camera.position);
+  fauna.update(shared.time.value, dt, P.pos, camera.position);
+  mixMusic(dt);
   W.cullFar(camera.position);
 }
+// nhạc: lớp chiến đấu (combat.wav) dâng lên khi có quái gần, nền (ambient.wav) lùi nhẹ; chuyển chậm cho êm
+let fight = 0;
+function inBattle() {
+  for (const e of enemies.list) {
+    if (!e.alive) continue;
+    const r = e.kind === 'boss' ? 26 : 15;
+    if (Math.hypot(e.root.position.x - P.pos.x, e.root.position.z - P.pos.z) < r) return true;
+  }
+  return false;
+}
+function mixMusic(dt) {
+  fight += ((inBattle() ? 1 : 0) - fight) * Math.min(1, dt * (inBattle() ? 0.9 : 0.35));   // vào nhanh, ra chậm
+  if (!music || !battle) return;
+  music.volume = 0.55 * (1 - 0.35 * fight);
+  battle.volume = 0.42 * fight;
+}
+
 function loop() {
   const now = performance.now(), dt = Math.min((now - last) / 1000, 1 / 20); last = now;
   if (!window.__game?.paused) step(dt);
@@ -289,7 +310,7 @@ $('ltext').textContent = 'Đang dựng shader…';
 await renderer.compileAsync(scene, camera);   // dựng shader trước (khi mọi ô cây/hoa còn hiện) để khung đầu không bị khựng
 W.cullFar(camera.position);
 loop();
-window.__game = { P, cam, camera, linh, combat, enemies, soldiers, scene, renderer, keys, step, post, render: () => post.render(),
+window.__game = { P, cam, camera, linh, combat, enemies, soldiers, fauna, music: () => ({ fight, battle: battle?.volume ?? null }), scene, renderer, keys, step, post, render: () => post.render(),
   heightAt, world, aim: () => groundPick()?.clone() ?? null, mouse };     // để kiểm tra
 window.__GAME__ = window.__game;   // tên theo skill game-qa
 // trạng thái game dạng JSON gọn cho kiểm thử tự động / agent (không cần nhìn ảnh)
@@ -314,4 +335,5 @@ $('start').style.display = 'block';
 $('start').onclick = () => {
   $('loading').style.display = 'none';
   music = new Audio('assets/ambient.wav'); music.loop = true; music.volume = 0.55; music.play().catch(() => {});
+  battle = new Audio('assets/combat.wav'); battle.loop = true; battle.volume = 0; battle.play().catch(() => {});
 };

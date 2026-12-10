@@ -13,6 +13,9 @@ export function toonGradient() {
 }
 const GRAD = toonGradient();
 
+// màu theo style frame (assets/nanobanana/output): sRGB -> linear
+export const srgb = (r, g, b) => new THREE.Color().setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace);
+
 export function toonify(m, opts = {}) {
   const t = new THREE.MeshToonMaterial({
     color: m.color ? m.color.clone() : new THREE.Color(1, 1, 1), map: m.map || null, gradientMap: GRAD,
@@ -20,7 +23,23 @@ export function toonify(m, opts = {}) {
     side: m.side, emissive: m.emissive ? m.emissive.clone() : new THREE.Color(0), emissiveMap: m.emissiveMap || null,
   });
   if (opts.wind) addWind(t, opts.wind, opts.windH);
+  if (opts.ramp) addRamp(t, opts.ramp);
+  if (opts.mul) t.color.multiply(opts.mul);
   return t;
+}
+
+// nhuộm lại texture theo độ sáng (lá cây đỏ: giữ vân sáng tối của texture lá xanh gốc)
+function addRamp(mat, [c0, c1, k = 2.2]) {
+  const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey;
+  mat.customProgramCacheKey = () => (key ? key.call(mat) : '') + `_ramp_${c0.getHexString()}_${c1.getHexString()}`;
+  mat.onBeforeCompile = (sh, r) => {
+    prev?.call(mat, sh, r);
+    sh.uniforms.uR0 = { value: c0 }; sh.uniforms.uR1 = { value: c1 };
+    sh.fragmentShader = 'uniform vec3 uR0, uR1;\n' + sh.fragmentShader.replace('#include <map_fragment>', `
+      #include <map_fragment>
+      float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+      diffuseColor.rgb = mix(uR0, uR1, smoothstep(0.0, 1.0, lum * ${k.toFixed(2)}));`);
+  };
 }
 
 // gió: lắc đỉnh theo độ cao đỉnh (position.y) và vị trí instance
@@ -66,8 +85,9 @@ export async function loadWorld(scene, onProgress) {
 
   // ---------------------------------------------------------- địa hình
   const pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
-  const g1 = new THREE.Color(0.08, 0.30, 0.04), g2 = new THREE.Color(0.25, 0.55, 0.06);
-  const d1 = new THREE.Color(0.30, 0.19, 0.10), d2 = new THREE.Color(0.46, 0.33, 0.19), c = new THREE.Color(), dc = new THREE.Color();
+  // bảng màu đo từ style frame: cỏ vàng-xanh olive, đường đất vàng ấm
+  const g1 = srgb(92, 112, 44), g2 = srgb(132, 140, 64);
+  const d1 = srgb(160, 128, 80), d2 = srgb(204, 170, 114), c = new THREE.Color(), dc = new THREE.Color();
   for (let iy = 0; iy < ny; iy++) for (let ix = 0; ix < nx; ix++) {
     const i = iy * nx + ix, x = x0 + ix * dx, y = y0 + iy * dy;
     pos.set([x, L.h[i], -y], i * 3);
@@ -130,7 +150,12 @@ export async function loadWorld(scene, onProgress) {
     node.traverse((m) => {
       if (!m.isMesh) return;
       rel.multiplyMatrices(inv, m.matrixWorld);
-      const mat = toonify(m.material, { wind, windH: tree ? treeH(m.geometry) : 0, vertexColors: !!m.geometry.attributes.color });
+      const red = kind === 'TwistedTree', leaf = /Leaves/i.test(m.material.name || '');
+      const mat = toonify(m.material, {
+        wind, windH: tree ? treeH(m.geometry) : 0, vertexColors: !!m.geometry.attributes.color,
+        ramp: red && leaf ? [srgb(150, 36, 22), srgb(244, 118, 58), 3.0] : null,     // cây đỏ trên đồi
+        mul: red && !leaf ? new THREE.Color(1.7, 1.45, 1.2) : null,             // vỏ cây nâu ấm, sáng hơn texture gốc
+      });
       for (const ids of cells.values()) {
         const im = new THREE.InstancedMesh(m.geometry, mat, ids.length);
         let cx = 0, cz = 0;
@@ -162,12 +187,13 @@ export async function loadWorld(scene, onProgress) {
   // ---------------------------------------------------------- trời, nắng, sương
   const sky = await new HDRLoader().loadAsync(base + 'sky.hdr');
   sky.mapping = THREE.EquirectangularReflectionMapping;
-  scene.background = sky; scene.backgroundIntensity = 0.85;
+  scene.background = sky; scene.backgroundIntensity = 0.95;
+  scene.backgroundBlurriness = 0.0;
   scene.environment = sky; scene.environmentIntensity = 0.35;
-  scene.fog = new THREE.Fog(new THREE.Color(0.70, 0.80, 0.90), 45, 190);
+  scene.fog = new THREE.Fog(srgb(176, 204, 226), 50, 200);   // sương xanh lơ: đồi xa ngả lam như style frame
 
   const sunDir = new THREE.Vector3(-0.524, 0.407, -0.749).normalize();   // từ final_field: nắng chiều, ngược sáng
-  const sun = new THREE.DirectionalLight(new THREE.Color(1.0, 0.86, 0.66), 2.6);
+  const sun = new THREE.DirectionalLight(new THREE.Color(1.0, 0.92, 0.78), 2.7);   // nắng trưa muộn, ấm nhẹ
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 120 });

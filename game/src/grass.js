@@ -2,7 +2,7 @@
 // độ cao + mặt nạ cỏ đọc từ texture địa hình, gió + bị rẽ ra khi Linh đi qua.
 import * as THREE from 'three';
 
-export function makeGrass(scene, terrain, { size = 46, count = 110000 } = {}) {
+export function makeGrass(scene, terrain, { size = 46, count = 130000 } = {}) {
   // ngọn cỏ: 7 đỉnh, nhọn dần, toạ độ x = bề rộng, y = 0..1
   const W = 0.055;
   const bp = new Float32Array([
@@ -64,7 +64,7 @@ export function makeGrass(scene, terrain, { size = 46, count = 110000 } = {}) {
         p.y = T.r + y * hgt * (1.0 - 0.35 * k * min(length(bend), 1.2)) - 0.02;
         vY = y;
         vTint = mix(vec3(0.85, 1.0, 0.75), vec3(1.15, 1.05, 0.7), aRand.z) * (0.85 + 0.3 * aRand.w);
-        vFlower = step(0.985, aRand.x) * step(0.4, T.a);
+        vFlower = step(0.972, aRand.x) * step(0.25, T.a) + step(0.994, aRand.x) * 0.5;   // hoa nhỏ: nhiều hơn gần vệt hoa
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         vDepth = -mv.z;
         gl_Position = projectionMatrix * mv;
@@ -73,10 +73,12 @@ export function makeGrass(scene, terrain, { size = 46, count = 110000 } = {}) {
       uniform vec3 fogColor; uniform float fogNear, fogFar;
       varying float vY; varying vec3 vTint; varying float vDepth; varying float vFlower;
       void main() {
-        vec3 root = vec3(0.045, 0.16, 0.025), mid = vec3(0.16, 0.42, 0.05), tip = vec3(0.50, 0.70, 0.16);
+        // olive như style frame: gốc xanh rêu tối, giữa xanh olive, ngọn vàng nắng
+        vec3 root = vec3(0.035, 0.075, 0.012), mid = vec3(0.13, 0.20, 0.035), tip = vec3(0.42, 0.44, 0.10);
         vec3 c = vY < 0.55 ? mix(root, mid, vY / 0.55) : mix(mid, tip, (vY - 0.55) / 0.45);
         c *= vTint;
-        c = mix(c, vec3(0.95, 0.85, 0.35), vFlower * step(0.75, vY));         // vài ngọn có hoa vàng
+        vec3 fc = fract(vTint.x * 7.0) < 0.5 ? vec3(0.95, 0.93, 0.85) : vec3(0.98, 0.80, 0.22);   // cúc trắng / hoa vàng
+        c = mix(c, fc, min(vFlower, 1.0) * step(0.78, vY));
         c = mix(c, fogColor, smoothstep(fogNear, fogFar, vDepth));
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>
