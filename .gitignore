@@ -1,0 +1,13 @@
+# nguồn nặng / output render — giữ local
+/assets/
+/audio/
+/blend/
+/review/
+.mcp.json
+.claude/settings.local.json
+
+node_modules/
+dist/
+__pycache__/
+*.pyc
+*.blend1

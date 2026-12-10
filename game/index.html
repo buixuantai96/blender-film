@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Linh — Cánh đồng</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #9cc4e4; font-family: "Segoe UI", system-ui, sans-serif; }
+    canvas { display: block; }
+    #help { position: fixed; left: 14px; top: 12px; color: #fff; font-size: 13px; line-height: 1.6;
+            background: rgba(20, 30, 40, .38); padding: 8px 12px; border-radius: 8px; user-select: none; }
+    #help b { color: #ffe9b0; }
+    #prompt { position: fixed; left: 50%; bottom: 12%; transform: translateX(-50%); color: #fff; font-size: 18px;
+              background: rgba(20, 30, 40, .5); padding: 8px 18px; border-radius: 20px; display: none; }
+    #fps { position: fixed; right: 12px; top: 10px; color: rgba(255,255,255,.75); font-size: 12px; }
+    #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+               background: linear-gradient(#8fbbe0, #d8e8c8); color: #24402a; font-size: 20px; gap: 14px; z-index: 5; }
+    #loading button { font-size: 18px; padding: 10px 28px; border-radius: 24px; border: 0; background: #e2683a; color: #fff;
+                      cursor: pointer; display: none; }
+  </style>
+</head>
+<body>
+  <div id="loading"><div id="ltext">Đang tải cánh đồng…</div><button id="start">Bắt đầu</button></div>
+  <div id="help">
+    <b>W A S D</b> / mũi tên: đi &nbsp;·&nbsp; giữ <b>Shift</b>: chạy &nbsp;·&nbsp; <b>Space</b>: nhảy<br />
+    <b>Kéo chuột</b>: xoay máy quay &nbsp;·&nbsp; <b>lăn chuột</b>: gần / xa<br />
+    <b>J</b> / bấm chuột: chém · <b>K</b>: xoáy kiếm · <b>L</b>: lướt chém · <b>U</b>: kiếm khí · <b>F</b>: cất / rút kiếm<br />
+    <b>I</b>: Thiên Kiếm Trảm · <b>O</b>: Vạn Kiếm Vũ · <b>P</b>: Nhất Thiểm<br />
+    <b>Q</b>: lăn né · <b>Space</b> nhảy để tránh sóng dậm đất của boss · <b>R</b>: hồi sinh quái + boss<br />
+    <b>E</b>: ngồi ghế (khi đứng gần) &nbsp;·&nbsp; <b>M</b>: tắt / bật nhạc &nbsp;·&nbsp; <b>G</b>: bật / tắt đồ họa cao &nbsp;·&nbsp; <b>H</b>: ẩn hướng dẫn
+  </div>
+  <div id="prompt">Nhấn <b>E</b> để ngồi</div>
+  <div id="fps"></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,851 @@
+{
+ "total": 92.672,
+ "fps": 24,
+ "lines": [
+  {
+   "i": 0,
+   "shot": 2,
+   "who": "LINH",
+   "text": "Ông ơi, mai con đi chuyến sáu giờ. Ông ở một mình được không?",
+   "start": 7.0,
+   "end": 11.614,
+   "words": [
+    {
+     "text": "Ông",
+     "start": 7.0,
+     "end": 7.221
+    },
+    {
+     "text": "ơi",
+     "start": 7.221,
+     "end": 7.521
+    },
+    {
+     "text": "mai",
+     "start": 7.729,
+     "end": 7.964
+    },
+    {
+     "text": "con",
+     "start": 7.964,
+     "end": 8.224
+    },
+    {
+     "text": "đi",
+     "start": 8.224,
+     "end": 8.406
+    },
+    {
+     "text": "chuyến",
+     "start": 8.406,
+     "end": 8.667
+    },
+    {
+     "text": "sáu",
+     "start": 8.667,
+     "end": 8.966
+    },
+    {
+     "text": "giờ",
+     "start": 8.966,
+     "end": 9.331
+    },
+    {
+     "text": "Ông",
+     "start": 10.231,
+     "end": 10.492
+    },
+    {
+     "text": "ở",
+     "start": 10.492,
+     "end": 10.661
+    },
+    {
+     "text": "một",
+     "start": 10.661,
+     "end": 10.908
+    },
+    {
+     "text": "mình",
+     "start": 10.908,
+     "end": 11.156
+    },
+    {
+     "text": "được",
+     "start": 11.156,
+     "end": 11.377
+    },
+    {
+     "text": "không",
+     "start": 11.377,
+     "end": 11.677
+    }
+   ]
+  },
+  {
+   "i": 1,
+   "shot": 3,
+   "who": "TU",
+   "text": "Đồng hồ trong tiệm này còn chạy, thì ông còn có việc.",
+   "start": 12.614,
+   "end": 15.747,
+   "words": [
+    {
+     "text": "Đồng",
+     "start": 12.614,
+     "end": 12.926
+    },
+    {
+     "text": "hồ",
+     "start": 12.926,
+     "end": 13.154
+    },
+    {
+     "text": "trong",
+     "start": 13.154,
+     "end": 13.381
+    },
+    {
+     "text": "tiệm",
+     "start": 13.381,
+     "end": 13.622
+    },
+    {
+     "text": "này",
+     "start": 13.622,
+     "end": 13.793
+    },
+    {
+     "text": "còn",
+     "start": 13.793,
+     "end": 14.048
+    },
+    {
+     "text": "chạy",
+     "start": 14.049,
+     "end": 14.46
+    },
+    {
+     "text": "thì",
+     "start": 14.688,
+     "end": 14.972
+    },
+    {
+     "text": "ông",
+     "start": 14.972,
+     "end": 15.199
+    },
+    {
+     "text": "còn",
+     "start": 15.199,
+     "end": 15.469
+    },
+    {
+     "text": "có",
+     "start": 15.469,
+     "end": 15.625
+    },
+    {
+     "text": "việc",
+     "start": 15.625,
+     "end": 15.924
+    }
+   ]
+  },
+  {
+   "i": 2,
+   "shot": 4,
+   "who": "HUY",
+   "text": "Bác ơi, bác sửa giúp cháu. Của bố cháu. Nó dừng đúng hôm bố cháu mất.",
+   "start": 19.347,
+   "end": 25.493,
+   "words": [
+    {
+     "text": "Bác",
+     "start": 19.347,
+     "end": 19.659
+    },
+    {
+     "text": "ơi",
+     "start": 19.659,
+     "end": 19.959
+    },
+    {
+     "text": "bác",
+     "start": 20.097,
+     "end": 20.309
+    },
+    {
+     "text": "sửa",
+     "start": 20.309,
+     "end": 20.572
+    },
+    {
+     "text": "giúp",
+     "start": 20.572,
+     "end": 20.797
+    },
+    {
+     "text": "cháu",
+     "start": 20.797,
+     "end": 21.184
+    },
+    {
+     "text": "Của",
+     "start": 22.022,
+     "end": 22.284
+    },
+    {
+     "text": "bố",
+     "start": 22.284,
+     "end": 22.509
+    },
+    {
+     "text": "cháu",
+     "start": 22.509,
+     "end": 22.934
+    },
+    {
+     "text": "Nó",
+     "start": 23.772,
+     "end": 24.222
+    },
+    {
+     "text": "dừng",
+     "start": 24.222,
+     "end": 24.497
+    },
+    {
+     "text": "đúng",
+     "start": 24.497,
+     "end": 24.709
+    },
+    {
+     "text": "hôm",
+     "start": 24.709,
+     "end": 24.947
+    },
+    {
+     "text": "bố",
+     "start": 24.947,
+     "end": 25.172
+    },
+    {
+     "text": "cháu",
+     "start": 25.172,
+     "end": 25.434
+    },
+    {
+     "text": "mất",
+     "start": 25.434,
+     "end": 25.672
+    }
+   ]
+  },
+  {
+   "i": 3,
+   "shot": 5,
+   "who": "HUY",
+   "text": "Thứ bảy này cháu cưới. Cháu muốn đeo nó.",
+   "start": 26.393,
+   "end": 29.544,
+   "words": [
+    {
+     "text": "Thứ",
+     "start": 26.393,
+     "end": 26.631
+    },
+    {
+     "text": "bảy",
+     "start": 26.631,
+     "end": 26.881
+    },
+    {
+     "text": "này",
+     "start": 26.881,
+     "end": 27.118
+    },
+    {
+     "text": "cháu",
+     "start": 27.118,
+     "end": 27.356
+    },
+    {
+     "text": "cưới",
+     "start": 27.356,
+     "end": 27.756
+    },
+    {
+     "text": "Cháu",
+     "start": 28.593,
+     "end": 28.868
+    },
+    {
+     "text": "muốn",
+     "start": 28.868,
+     "end": 29.143
+    },
+    {
+     "text": "đeo",
+     "start": 29.143,
+     "end": 29.318
+    },
+    {
+     "text": "nó",
+     "start": 29.318,
+     "end": 29.706
+    }
+   ]
+  },
+  {
+   "i": 4,
+   "shot": 6,
+   "who": "TU",
+   "text": "Dây cót không đứt. Chỉ một bánh răng nhỏ bị lệch.",
+   "start": 31.144,
+   "end": 34.9,
+   "words": [
+    {
+     "text": "Dây",
+     "start": 31.144,
+     "end": 31.541
+    },
+    {
+     "text": "cót",
+     "start": 31.541,
+     "end": 31.797
+    },
+    {
+     "text": "không",
+     "start": 31.797,
+     "end": 32.081
+    },
+    {
+     "text": "đứt",
+     "start": 32.081,
+     "end": 32.294
+    },
+    {
+     "text": "Chỉ",
+     "start": 33.253,
+     "end": 33.508
+    },
+    {
+     "text": "một",
+     "start": 33.508,
+     "end": 33.764
+    },
+    {
+     "text": "bánh",
+     "start": 33.764,
+     "end": 34.062
+    },
+    {
+     "text": "răng",
+     "start": 34.062,
+     "end": 34.275
+    },
+    {
+     "text": "nhỏ",
+     "start": 34.275,
+     "end": 34.616
+    },
+    {
+     "text": "bị",
+     "start": 34.616,
+     "end": 34.815
+    },
+    {
+     "text": "lệch",
+     "start": 34.815,
+     "end": 35.099
+    }
+   ]
+  },
+  {
+   "i": 5,
+   "shot": 7,
+   "who": "TU",
+   "text": "Mắt ông không còn theo kịp tay nữa rồi.",
+   "start": 38.3,
+   "end": 40.48,
+   "words": [
+    {
+     "text": "Mắt",
+     "start": 38.3,
+     "end": 38.769
+    },
+    {
+     "text": "ông",
+     "start": 38.769,
+     "end": 39.025
+    },
+    {
+     "text": "không",
+     "start": 39.025,
+     "end": 39.294
+    },
+    {
+     "text": "còn",
+     "start": 39.294,
+     "end": 39.508
+    },
+    {
+     "text": "theo",
+     "start": 39.508,
+     "end": 39.678
+    },
+    {
+     "text": "kịp",
+     "start": 39.678,
+     "end": 39.948
+    },
+    {
+     "text": "tay",
+     "start": 39.948,
+     "end": 40.161
+    },
+    {
+     "text": "nữa",
+     "start": 40.161,
+     "end": 40.431
+    },
+    {
+     "text": "rồi",
+     "start": 40.431,
+     "end": 40.772
+    }
+   ]
+  },
+  {
+   "i": 6,
+   "shot": 8,
+   "who": "LINH",
+   "text": "Ông nói, con làm.",
+   "start": 43.08,
+   "end": 44.42,
+   "words": [
+    {
+     "text": "Ông",
+     "start": 43.08,
+     "end": 43.263
+    },
+    {
+     "text": "nói",
+     "start": 43.263,
+     "end": 43.653
+    },
+    {
+     "text": "con",
+     "start": 43.836,
+     "end": 44.083
+    },
+    {
+     "text": "làm",
+     "start": 44.083,
+     "end": 44.461
+    }
+   ]
+  },
+  {
+   "i": 7,
+   "shot": 9,
+   "who": "TU",
+   "text": "Nghiêng nhíp. Nhẹ thôi. Đừng ép nó. Bánh răng nào cũng có chỗ của nó.",
+   "start": 45.62,
+   "end": 52.887,
+   "words": [
+    {
+     "text": "Nghiêng",
+     "start": 45.62,
+     "end": 46.004
+    },
+    {
+     "text": "nhíp",
+     "start": 46.004,
+     "end": 46.274
+    },
+    {
+     "text": "Nhẹ",
+     "start": 47.232,
+     "end": 47.601
+    },
+    {
+     "text": "thôi",
+     "start": 47.601,
+     "end": 48.013
+    },
+    {
+     "text": "Đừng",
+     "start": 48.965,
+     "end": 49.42
+    },
+    {
+     "text": "ép",
+     "start": 49.42,
+     "end": 49.618
+    },
+    {
+     "text": "nó",
+     "start": 49.618,
+     "end": 50.073
+    },
+    {
+     "text": "Bánh",
+     "start": 51.025,
+     "end": 51.351
+    },
+    {
+     "text": "răng",
+     "start": 51.351,
+     "end": 51.564
+    },
+    {
+     "text": "nào",
+     "start": 51.564,
+     "end": 51.82
+    },
+    {
+     "text": "cũng",
+     "start": 51.82,
+     "end": 52.062
+    },
+    {
+     "text": "có",
+     "start": 52.062,
+     "end": 52.204
+    },
+    {
+     "text": "chỗ",
+     "start": 52.204,
+     "end": 52.502
+    },
+    {
+     "text": "của",
+     "start": 52.502,
+     "end": 52.672
+    },
+    {
+     "text": "nó",
+     "start": 52.672,
+     "end": 53.084
+    }
+   ]
+  },
+  {
+   "i": 8,
+   "shot": 11,
+   "who": "HUY",
+   "text": "Nó chạy rồi. Bao nhiêu tiền ạ, bác?",
+   "start": 57.087,
+   "end": 60.114,
+   "words": [
+    {
+     "text": "Nó",
+     "start": 57.087,
+     "end": 57.412
+    },
+    {
+     "text": "chạy",
+     "start": 57.412,
+     "end": 57.65
+    },
+    {
+     "text": "rồi",
+     "start": 57.65,
+     "end": 57.962
+    },
+    {
+     "text": "Bao",
+     "start": 58.8,
+     "end": 59.1
+    },
+    {
+     "text": "nhiêu",
+     "start": 59.1,
+     "end": 59.312
+    },
+    {
+     "text": "tiền",
+     "start": 59.312,
+     "end": 59.587
+    },
+    {
+     "text": "ạ",
+     "start": 59.587,
+     "end": 59.862
+    },
+    {
+     "text": "bác",
+     "start": 60.012,
+     "end": 60.312
+    }
+   ]
+  },
+  {
+   "i": 9,
+   "shot": 12,
+   "who": "TU",
+   "text": "Cháu cứ đeo nó vào ngày cưới. Thế là đủ.",
+   "start": 60.914,
+   "end": 64.585,
+   "words": [
+    {
+     "text": "Cháu",
+     "start": 60.914,
+     "end": 61.255
+    },
+    {
+     "text": "cứ",
+     "start": 61.255,
+     "end": 61.553
+    },
+    {
+     "text": "đeo",
+     "start": 61.553,
+     "end": 61.752
+    },
+    {
+     "text": "nó",
+     "start": 61.752,
+     "end": 62.036
+    },
+    {
+     "text": "vào",
+     "start": 62.036,
+     "end": 62.221
+    },
+    {
+     "text": "ngày",
+     "start": 62.221,
+     "end": 62.462
+    },
+    {
+     "text": "cưới",
+     "start": 62.462,
+     "end": 62.903
+    },
+    {
+     "text": "Thế",
+     "start": 63.861,
+     "end": 64.159
+    },
+    {
+     "text": "là",
+     "start": 64.159,
+     "end": 64.358
+    },
+    {
+     "text": "đủ",
+     "start": 64.358,
+     "end": 64.813
+    }
+   ]
+  },
+  {
+   "i": 10,
+   "shot": 13,
+   "who": "TU",
+   "text": "Con thấy chưa. Bánh răng nào cũng có chỗ của nó. Chỗ của con không phải ở đây.",
+   "start": 67.985,
+   "end": 74.693,
+   "words": [
+    {
+     "text": "Con",
+     "start": 67.985,
+     "end": 68.34
+    },
+    {
+     "text": "thấy",
+     "start": 68.34,
+     "end": 68.553
+    },
+    {
+     "text": "chưa",
+     "start": 68.553,
+     "end": 69.007
+    },
+    {
+     "text": "Bánh",
+     "start": 69.966,
+     "end": 70.293
+    },
+    {
+     "text": "răng",
+     "start": 70.293,
+     "end": 70.506
+    },
+    {
+     "text": "nào",
+     "start": 70.506,
+     "end": 70.761
+    },
+    {
+     "text": "cũng",
+     "start": 70.761,
+     "end": 71.003
+    },
+    {
+     "text": "có",
+     "start": 71.003,
+     "end": 71.145
+    },
+    {
+     "text": "chỗ",
+     "start": 71.145,
+     "end": 71.443
+    },
+    {
+     "text": "của",
+     "start": 71.443,
+     "end": 71.614
+    },
+    {
+     "text": "nó",
+     "start": 71.614,
+     "end": 72.026
+    },
+    {
+     "text": "Chỗ",
+     "start": 72.977,
+     "end": 73.318
+    },
+    {
+     "text": "của",
+     "start": 73.318,
+     "end": 73.517
+    },
+    {
+     "text": "con",
+     "start": 73.517,
+     "end": 73.83
+    },
+    {
+     "text": "không",
+     "start": 73.83,
+     "end": 74.114
+    },
+    {
+     "text": "phải",
+     "start": 74.114,
+     "end": 74.426
+    },
+    {
+     "text": "ở",
+     "start": 74.426,
+     "end": 74.568
+    },
+    {
+     "text": "đây",
+     "start": 74.568,
+     "end": 74.867
+    }
+   ]
+  },
+  {
+   "i": 11,
+   "shot": 14,
+   "who": "LINH",
+   "text": "Thế còn ông?",
+   "start": 75.793,
+   "end": 76.531,
+   "words": [
+    {
+     "text": "Thế",
+     "start": 75.793,
+     "end": 76.014
+    },
+    {
+     "text": "còn",
+     "start": 76.014,
+     "end": 76.327
+    },
+    {
+     "text": "ông",
+     "start": 76.327,
+     "end": 76.6
+    }
+   ]
+  },
+  {
+   "i": 12,
+   "shot": 15,
+   "who": "TU",
+   "text": "Ông sẽ lên dây cót cho chúng nó. Mỗi sáng. Đến khi con về.",
+   "start": 77.831,
+   "end": 83.672,
+   "words": [
+    {
+     "text": "Ông",
+     "start": 77.831,
+     "end": 78.229
+    },
+    {
+     "text": "sẽ",
+     "start": 78.229,
+     "end": 78.414
+    },
+    {
+     "text": "lên",
+     "start": 78.414,
+     "end": 78.669
+    },
+    {
+     "text": "dây",
+     "start": 78.67,
+     "end": 78.925
+    },
+    {
+     "text": "cót",
+     "start": 78.925,
+     "end": 79.195
+    },
+    {
+     "text": "cho",
+     "start": 79.195,
+     "end": 79.323
+    },
+    {
+     "text": "chúng",
+     "start": 79.323,
+     "end": 79.55
+    },
+    {
+     "text": "nó",
+     "start": 79.55,
+     "end": 79.962
+    },
+    {
+     "text": "Mỗi",
+     "start": 80.921,
+     "end": 81.29
+    },
+    {
+     "text": "sáng",
+     "start": 81.29,
+     "end": 81.773
+    },
+    {
+     "text": "Đến",
+     "start": 82.725,
+     "end": 83.08
+    },
+    {
+     "text": "khi",
+     "start": 83.08,
+     "end": 83.307
+    },
+    {
+     "text": "con",
+     "start": 83.307,
+     "end": 83.62
+    },
+    {
+     "text": "về",
+     "start": 83.62,
+     "end": 83.946
+    }
+   ]
+  }
+ ]
+}
