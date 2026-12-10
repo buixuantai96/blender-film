@@ -644,7 +644,7 @@ export function makeCombat({ scene, camera, linh, P, go, heightAt, colliders, ke
   }
 
   const gq = { w: new THREE.Quaternion(), p: new THREE.Quaternion(), d: new THREE.Quaternion() };
-  const gv = { cur: new THREE.Vector3(), want: new THREE.Vector3() };
+  const gv = { cur: new THREE.Vector3(), want: new THREE.Vector3(), f: new THREE.Vector3(), l: new THREE.Vector3() };
   function grip() {                                        // gọi sau mixer.update, trước vrm.update
     if (!armed) return;
     for (const [n, q] of fistNodes) n.quaternion.copy(q);
@@ -654,8 +654,8 @@ export function makeCombat({ scene, camera, linh, P, go, heightAt, colliders, ke
     hand.parent.updateWorldMatrix(true, false); hand.updateMatrixWorld();
     hand.getWorldQuaternion(gq.w);
     gv.cur.set(0, 0, -1).applyQuaternion(gq.w);             // hướng lưỡi kiếm hiện tại
-    const f = new THREE.Vector3(Math.sin(P.heading), 0, Math.cos(P.heading));
-    const left = new THREE.Vector3(f.z, 0, -f.x);
+    const f = gv.f.set(Math.sin(P.heading), 0, Math.cos(P.heading));
+    const left = gv.l.set(f.z, 0, -f.x);
     gv.want.set(0, 0.86, 0).addScaledVector(f, 0.5).addScaledVector(left, 0.12).normalize();
     gq.d.setFromUnitVectors(gv.cur, gv.want).multiply(gq.w);
     hand.parent.getWorldQuaternion(gq.p);

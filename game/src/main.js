@@ -124,7 +124,8 @@ function jump() {                                       // nhảy: Space
 }
 
 const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
-const fwd = new THREE.Vector3(), right = new THREE.Vector3(), mv = new THREE.Vector3();
+const fwd = new THREE.Vector3(), right = new THREE.Vector3(), mv = new THREE.Vector3(), _tgt = new THREE.Vector3(), _cp = new THREE.Vector3();
+let promptState = '';
 
 function update(dt) {
   // hướng theo máy quay
@@ -195,17 +196,21 @@ function update(dt) {
   combat.grip();
   linh.vrm.update(dt);
   combat.post(dt);
-  $('prompt').style.display = nearBench() || P.mode === 'sit' ? '' : 'none';
-  $('prompt').innerHTML = P.mode === 'sit' ? 'Nhấn <b>E</b> hoặc phím đi để đứng dậy' : 'Nhấn <b>E</b> để ngồi';
+  // chỉ chạm DOM khi trạng thái đổi (ghi innerHTML mỗi khung gây layout thừa)
+  const ps = P.mode === 'sit' ? 'up' : nearBench() ? 'sit' : '';
+  if (ps !== promptState) {
+    promptState = ps; $('prompt').style.display = ps ? '' : 'none';
+    if (ps) $('prompt').innerHTML = ps === 'up' ? 'Nhấn <b>E</b> hoặc phím đi để đứng dậy' : 'Nhấn <b>E</b> để ngồi';
+  }
 
   // máy quay bám theo, không chui xuống đất
-  const tgt = new THREE.Vector3(P.pos.x, P.pos.y + (sitting ? 1.0 : 1.35), P.pos.z);
-  cam.target.lerp(tgt, Math.min(1, dt * 6));
-  const cp = new THREE.Vector3(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch))
+  _tgt.set(P.pos.x, P.pos.y + (sitting ? 1.0 : 1.35), P.pos.z);   // dùng lại vector, không cấp phát mỗi khung
+  cam.target.lerp(_tgt, Math.min(1, dt * 6));
+  const cp = _cp.set(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch))
     .multiplyScalar(cam.dist).add(cam.target);
   cp.y = Math.max(cp.y, heightAt(cp.x, cp.z) + 0.35);
   camera.position.copy(cp); camera.lookAt(cam.target);
-  const sh = combat.shake; if (sh) camera.position.add(new THREE.Vector3((Math.random() - 0.5) * sh, (Math.random() - 0.5) * sh, 0));
+  const sh = combat.shake; if (sh) { camera.position.x += (Math.random() - 0.5) * sh; camera.position.y += (Math.random() - 0.5) * sh; }
 
   // bóng nắng đi theo người chơi
   W.sun.target.position.copy(P.pos);
@@ -220,18 +225,39 @@ function step(dt) {
   update(dt);
   grass.update(shared.time.value, P.pos);
   leaves.update(shared.time.value, dt, P.pos, camera.position);
+  W.cullFar(camera.position);
 }
 function loop() {
   const now = performance.now(), dt = Math.min((now - last) / 1000, 1 / 20); last = now;
   if (!window.__game?.paused) step(dt);
   post.render();
   frames++; acc += dt;
-  if (acc > 0.5) { $('fps').textContent = `${Math.round(frames / acc)} fps`; frames = 0; acc = 0; }
+  if (acc > 0.5) {
+    const fps = frames / acc; post.watch(fps, acc);
+    $('fps').textContent = `${Math.round(fps)} fps · đồ họa ${post.name} (G)`; frames = 0; acc = 0;
+  }
   requestAnimationFrame(loop);
 }
-renderer.compile(scene, camera);
+$('ltext').textContent = 'Đang dựng shader…';
+await renderer.compileAsync(scene, camera);   // dựng shader trước (khi mọi ô cây/hoa còn hiện) để khung đầu không bị khựng
+W.cullFar(camera.position);
 loop();
 window.__game = { P, cam, camera, linh, combat, enemies, soldiers, scene, renderer, keys, step, post, render: () => post.render() };     // để kiểm tra
+window.__GAME__ = window.__game;   // tên theo skill game-qa
+// trạng thái game dạng JSON gọn cho kiểm thử tự động / agent (không cần nhìn ảnh)
+const r1 = (v) => Math.round(v * 10) / 10;
+window.render_game_to_text = () => {
+  const near = enemies.list
+    .filter((e) => e.alive && Math.hypot(e.root.position.x - P.pos.x, e.root.position.z - P.pos.z) < 30)
+    .map((e) => ({ kind: e.kind, hp: Math.round(e.hp), x: r1(e.root.position.x), z: r1(e.root.position.z), state: e.state }));
+  return JSON.stringify({
+    coords: 'three.js: y lên, mét', mode: P.mode, armed: combat.armed, gfx: post.name,
+    player: { x: r1(P.pos.x), y: r1(P.pos.y), z: r1(P.pos.z), heading: r1(P.heading), speed: r1(P.speed), air: P.air, hp: P.hp },
+    enemies: near, info: { calls: renderer.info.render.calls, tris: renderer.info.render.triangles },
+  });
+};
+// chạy game nhanh một khoảng thời gian cố định (bước 1/60 s), độc lập với requestAnimationFrame
+window.advanceTime = (ms) => { for (let t = 0; t < ms; t += 1000 / 60) step(1 / 60); post.render(); };
 
 $('ltext').textContent = 'Sẵn sàng!';
 $('start').style.display = 'block';

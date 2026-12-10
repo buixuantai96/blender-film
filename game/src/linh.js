@@ -2,6 +2,7 @@
 // Tóc và váy dùng spring bone gốc của file VRM (chạy thời gian thực).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { VRMLoaderPlugin, VRMUtils, VRMHumanBoneParentMap } from '@pixiv/three-vrm';
 
 const S = (n) => THREE.PropertyBinding.sanitizeNodeName(n);
@@ -29,6 +30,29 @@ export const CLIPS = ['Idle_Loop', 'Walk_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop', '
   'Sitting_Exit', 'Jump_Start', 'Jump_Loop', 'Jump_Land', 'Sword_Idle', 'Sword_Attack', 'Sword_Attack_RM',
   'Spell_Simple_Shoot', 'Roll', 'Death01', 'Hit_Chest'];
 
+// Hiệu năng: gộp các SkinnedMesh cùng vật liệu, cùng cha, cùng bộ xương thành một (mỗi mảnh = 1 lệnh vẽ,
+// có viền MToon thì 2). Bỏ qua mesh có morph (mặt / biểu cảm) hoặc nhiều vật liệu.
+function mergeSameMaterial(root) {
+  const groups = new Map();
+  root.traverse((o) => {
+    if (!o.isSkinnedMesh || Array.isArray(o.material) || Object.keys(o.geometry.morphAttributes).length) return;
+    const m = o.material;   // VRoid tách mỗi mảnh một bản sao vật liệu giống hệt nhau: so theo nội dung, không theo uuid
+    const sig = [m.type, m.map?.uuid, m.normalMap?.uuid, m.color?.getHex(), m.shadeColorFactor?.getHex(), m.shadeMultiplyTexture?.uuid,
+      m.outlineWidthMode, m.outlineWidthFactor, m.transparent, m.side, m.alphaTest, m.depthWrite, o.renderOrder].join();
+    const k = [sig, o.parent.uuid, o.skeleton.uuid, o.matrix.elements.join(), o.bindMatrix.elements.join(),
+      Object.keys(o.geometry.attributes).sort().join(), !!o.geometry.index].join('|');
+    (groups.get(k) || groups.set(k, []).get(k)).push(o);
+  });
+  for (const list of groups.values()) {
+    if (list.length < 2) continue;
+    const merged = mergeGeometries(list.map((o) => o.geometry));
+    if (!merged) continue;
+    const [keep, ...rest] = list;
+    keep.geometry = merged; keep.geometry.computeBoundingSphere();
+    for (const o of rest) o.removeFromParent();
+  }
+}
+
 export async function loadLinh(scene) {
   const loader = new GLTFLoader();
   loader.register((p) => new VRMLoaderPlugin(p));
@@ -38,6 +62,7 @@ export async function loadLinh(scene) {
   VRMUtils.combineSkeletons(vrm.scene);
   VRMUtils.rotateVRM0(vrm);                                    // VRM 0.x nhìn -Z -> quay về +Z như UAL
   const vrm0 = vrm.meta?.metaVersion === '0';
+  mergeSameMaterial(vrm.scene);                                 // tóc VRoid ~49 mảnh -> vài mảnh: bớt ~90 lệnh vẽ mỗi khung
   vrm.scene.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; } });
   // nâng cấp hình ảnh: viền sáng kiểu anime, nét viền đậm hơn, thêm viền cho tóc (bản gốc không có)
   const hairOL = [];

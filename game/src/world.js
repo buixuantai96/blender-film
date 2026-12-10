@@ -106,26 +106,49 @@ export async function loadWorld(scene, onProgress) {
   lib.scene.updateMatrixWorld(true);
   const treeH = (g) => { if (!g.boundingBox) g.computeBoundingBox(); return Math.max(1e-3, g.boundingBox.max.y); };
   const tmp = new THREE.Matrix4(), rel = new THREE.Matrix4(), inv = new THREE.Matrix4();
+  // Hiệu năng: InstancedMesh chỉ bị loại khỏi khung nhìn theo cả khối, nên chia instance theo ô lưới
+  // (mỗi ô một InstancedMesh) để frustum culling và bóng đổ bỏ được các ô ngoài tầm nhìn,
+  // cộng thêm cắt theo khoảng cách (hoa nhỏ ở xa vốn chìm trong sương / không thấy).
+  const chunks = [];
   for (let [name, arr] of Object.entries(world.instances)) {
     const node = lib.scene.getObjectByName(name);
     if (!node) { console.warn('thiếu', name); continue; }
     const kind = world.kinds[name] || '';
-    const tree = /Tree/.test(kind);
-    if (/Flower|Clover|Petal/.test(kind)) arr = arr.filter((_, j) => Math.floor(j / 16) % 2 === 0);   // hoa: giữ một nửa cho nhẹ
+    const tree = /Tree/.test(kind), flower = /Flower|Clover|Petal/.test(kind);
+    if (flower) arr = arr.filter((_, j) => Math.floor(j / 16) % 2 === 0);   // hoa: giữ một nửa cho nhẹ
     const count = arr.length / 16;
-    const wind = tree ? 0.015 : /Bush|Fern|Plant/.test(kind) ? 0.012 : /Flower|Clover|Petal/.test(kind) ? 0.25 : 0;
+    const wind = tree ? 0.015 : /Bush|Fern|Plant/.test(kind) ? 0.012 : flower ? 0.25 : 0;
+    // ô to vừa phải: ô nhỏ cắt được nhiều tam giác nhưng tăng số lệnh vẽ (card tích hợp rất nhạy với số lệnh vẽ)
+    const cell = flower ? 28 : tree ? 64 : 48;
+    const maxD = flower ? 34 : /Bush|Pebble/.test(kind) ? 80 : 230;
+    const cells = new Map();
+    for (let i = 0; i < count; i++) {
+      const key = Math.floor(arr[i * 16 + 12] / cell) + ',' + Math.floor(arr[i * 16 + 14] / cell);
+      (cells.get(key) || cells.set(key, []).get(key)).push(i);
+    }
     inv.copy(node.matrixWorld).invert();
     node.traverse((m) => {
       if (!m.isMesh) return;
       rel.multiplyMatrices(inv, m.matrixWorld);
-      const im = new THREE.InstancedMesh(m.geometry, toonify(m.material, { wind, windH: tree ? treeH(m.geometry) : 0, vertexColors: !!m.geometry.attributes.color }), count);
-      for (let i = 0; i < count; i++) { tmp.fromArray(arr, i * 16).multiply(rel); im.setMatrixAt(i, tmp); }
-      im.instanceMatrix.needsUpdate = true;
-      im.castShadow = tree || /Rock|Bush/.test(kind); im.receiveShadow = true;
-      im.computeBoundingSphere();
-      scene.add(im);
+      const mat = toonify(m.material, { wind, windH: tree ? treeH(m.geometry) : 0, vertexColors: !!m.geometry.attributes.color });
+      for (const ids of cells.values()) {
+        const im = new THREE.InstancedMesh(m.geometry, mat, ids.length);
+        let cx = 0, cz = 0;
+        ids.forEach((id, k) => { tmp.fromArray(arr, id * 16).multiply(rel); im.setMatrixAt(k, tmp); cx += arr[id * 16 + 12]; cz += arr[id * 16 + 14]; });
+        im.instanceMatrix.needsUpdate = true;
+        im.castShadow = tree || /Rock|Bush/.test(kind); im.receiveShadow = !flower;   // hoa nhỏ: bỏ nhận bóng cho rẻ
+        im.computeBoundingSphere();
+        im.matrixAutoUpdate = false;
+        scene.add(im);
+        const r = im.boundingSphere.radius;
+        chunks.push({ mesh: im, x: cx / ids.length, z: cz / ids.length, d2: (maxD + r) * (maxD + r) });
+      }
     });
   }
+  // gọi mỗi khung: ẩn ô ở quá xa máy quay (rẻ: vài trăm phép trừ)
+  const cullFar = (eye) => {
+    for (const c of chunks) { const dx = c.x - eye.x, dz = c.z - eye.z; c.mesh.visible = dx * dx + dz * dz < c.d2; }
+  };
   onProgress?.('Cây cối xong, đang tải đồ vật…');
 
   // ---------------------------------------------------------- đồ vật AI (đèn đá, biển gỗ, ghế)
@@ -153,5 +176,5 @@ export async function loadWorld(scene, onProgress) {
   scene.add(new THREE.HemisphereLight(new THREE.Color(0.65, 0.78, 1.0), new THREE.Color(0.35, 0.42, 0.2), 1.1));
 
   // đèn lồng đá phát sáng nhẹ
-  return { world, heightAt, pathAt, terrainTex, sun, sunDir, grid: { x0, x1, y0, y1, nx, ny } };
+  return { world, heightAt, pathAt, terrainTex, sun, sunDir, cullFar, chunks, grid: { x0, x1, y0, y1, nx, ny } };
 }

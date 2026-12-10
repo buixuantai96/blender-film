@@ -50,6 +50,15 @@ function makeSlime(type) {
 
 // ---------------------------------------------------------- golem đá (boss)
 // khối đá chi tiết gen bằng Hunyuan3D (build/bake_rock.py), bán kính 1; thiếu file thì dùng khối đa diện cũ
+// giải phóng bộ nhớ GPU của quái đã bỏ (hình khối + vật liệu tạo riêng cho nó; texture dùng chung thì giữ)
+function disposeTree(o) {
+  o.removeFromParent();
+  o.traverse((m) => {
+    m.geometry?.dispose();
+    for (const mt of [m.material ?? []].flat()) mt.dispose();
+  });
+}
+const FAR2 = 42 * 42;   // quái / lính xa hơn 42 m thì ẩn và tạm dừng
 let ROCK = null;
 export async function loadBossRock() {
   try {
@@ -240,7 +249,7 @@ export function makeEnemies({ scene, camera, P, heightAt, combat, colliders, pat
     e.blob.material.emissive.setRGB(e.flash, e.flash, e.flash);
     e.bar.fg.scale.x = Math.max(0.001, e.hp / e.hpMax);
     e.bar.quaternion.copy(camera.quaternion);               // luôn quay về máy quay
-    e.bar.quaternion.premultiply(e.root.quaternion.clone().invert());
+    e.bar.quaternion.premultiply(_q.copy(e.root.quaternion).invert());
   }
 
   // ---------------------------------------------------------- boss
@@ -471,13 +480,13 @@ export function makeEnemies({ scene, camera, P, heightAt, combat, colliders, pat
   function reset() {
     for (let i = list.length - 1; i >= 0; i--) {
       const e = list[i];
-      if (e.kind === 'slime') { scene.remove(e.root); list.splice(i, 1); }
+      if (e.kind === 'slime') { disposeTree(e.root); list.splice(i, 1); }
     }
     for (const camp of camps) for (let i = 0; i < camp.n; i++) spawnSlime(camp, camp.types[i], i);
     // boss mới
-    if (boss.parts) for (const o of boss.parts) scene.remove(o);
+    if (boss.parts) for (const o of boss.parts) disposeTree(o);
     const g = makeGolem();
-    scene.remove(boss.root);
+    disposeTree(boss.root);
     Object.assign(boss, g, { alive: true, hp: boss.hpMax, state: 'sleep', act: null, cd: 1.5, parts: null, flash: 0 });
     boss.summoned.clear();
     boss.root.position.copy(boss.home); scene.add(boss.root);
@@ -491,11 +500,17 @@ export function makeEnemies({ scene, camera, P, heightAt, combat, colliders, pat
     update(dt) {
       for (let i = list.length - 1; i >= 0; i--) {
         const e = list[i];
+        // ở xa (ngoài tầm đánh nhau, gần chìm trong sương): ẩn và bỏ qua AI + hoạt hoạ -> bớt lệnh vẽ và CPU
+        if (e.kind !== 'boss') {
+          const dx = e.root.position.x - P.pos.x, dz = e.root.position.z - P.pos.z, far = dx * dx + dz * dz > FAR2;
+          if (far) { if (!e.distHid && e.root.visible) { e.root.visible = false; e.distHid = true; } if (e.distHid || !e.alive) continue; }
+          else if (e.distHid) { e.root.visible = true; e.distHid = false; }
+        }
         if (e.kind === 'boss') updateBoss(dt);
         else if (e.update) e.update(dt);
         else {
           updateSlime(e, dt);
-          if (!e.alive && e.temp && e.dieT > 0.5) { scene.remove(e.root); list.splice(i, 1); }
+          if (!e.alive && e.temp && e.dieT > 0.5) { disposeTree(e.root); list.splice(i, 1); }
         }
       }
     },

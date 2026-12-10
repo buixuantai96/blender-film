@@ -6,6 +6,7 @@ import { toonGradient } from './world.js';
 
 const GRAD = toonGradient();
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const _q = new THREE.Quaternion();
 const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
 function makeSpear() {
@@ -155,7 +156,7 @@ export async function makeSoldiers({ scene, camera, P, heightAt, combat, collide
         p.y = heightAt(p.x, p.z);
         root.rotation.y = e.heading;
         fg.scale.x = Math.max(0.001, e.hp / e.hpMax);
-        bar.quaternion.copy(camera.quaternion).premultiply(root.quaternion.clone().invert());
+        bar.quaternion.copy(camera.quaternion).premultiply(_q.copy(root.quaternion).invert());
       },
     };
     list.push(e);
