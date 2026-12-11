@@ -348,6 +348,8 @@ print("@@SHOTS", len(S), "frames", TOTAL, "sec", round(TOTAL / 24, 1))
 sc.frame_start, sc.frame_end = 0, 470
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ROOT, "blend", "fight_previz.blend"))
 
+bpy.app.driver_namespace["FIGHT"] = globals()   # cho build/lookdev_fight.py dùng lại shot list, máy quay, hàm B/HL/HV
+
 if "fight" in sys.argv:
     os.makedirs(OUT, exist_ok=True)
     TEST = "test" in sys.argv
