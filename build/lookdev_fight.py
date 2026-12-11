@@ -22,7 +22,7 @@ import vroid_walker as vw  # noqa: E402
 
 G = bpy.app.driver_namespace["FIGHT"]          # globals của fight_previz.py
 sc = bpy.context.scene
-OUT = os.path.join(ROOT, "review", "lookdev_fight")
+OUT = os.environ.get("OUTDIR") or os.path.join(ROOT, "review", "lookdev_fight")
 VRM_L = os.path.join(ROOT, "assets", "vroid", "sendagaya_shino", "Sendagaya Shino.vrm")
 VRM_V = os.path.join(ROOT, "assets", "vroid", "avatarsample_f", "AvatarSample_F.vrm")
 F0, F1 = 0, 470
@@ -80,13 +80,49 @@ def palm(rig, bone):
 # vũ khí: chuyển từ tay hình nộm sang tay VRoid, giữ hướng, dời cho chuôi nằm trong lòng bàn tay mới
 sc.frame_set(F0)
 for wn, pre, rig in (("Katana", L0, LINH), ("Spear", V0, VI)):
-    w = bpy.data.objects[wn]; sc.frame_set(F0); M = w.matrix_world.copy()
+    w = bpy.data.objects[wn]; sc.frame_set(F0)
+    # vị trí cũ trên tay hình nộm: tính từ xương (vũ khí đã bị hide_viewport nên matrix_world của nó là số cũ, không tin được)
+    pm = pre.pose.bones["DEF-hand.R"]
+    M = pre.matrix_world @ pm.matrix @ Matrix.Translation((0, pm.length, 0)) @ w.matrix_parent_inverse @ w.matrix_basis
     d = palm(rig, "J_Bip_R_Hand") - palm(pre, "DEF-hand.R")
     w.parent = rig; w.parent_type = "BONE"; w.parent_bone = "J_Bip_R_Hand"
-    bpy.context.view_layer.update()
-    w.matrix_world = Matrix.Translation(d) @ M
+    # tự tính không gian cha (armature @ pose xương @ dời tới đuôi xương): gán matrix_world sau khi đổi cha bị lệch vài mét
+    dg = bpy.context.evaluated_depsgraph_get(); re = rig.evaluated_get(dg); pb = re.pose.bones["J_Bip_R_Hand"]
+    P = re.matrix_world @ pb.matrix @ Matrix.Translation((0, pb.length, 0))
+    w.matrix_parent_inverse = Matrix.Identity(4)
+    w.matrix_basis = P.inverted() @ Matrix.Translation(d) @ M
     w.hide_render = False; w.hide_viewport = False          # là con của hình nộm nên đã bị ẩn cùng lúc ở dress()
 CH = bpy.data.objects["Chain"]; CH.constraints[0].target = VI; CH.constraints[0].subtarget = "J_Bip_L_Hand"
+if os.environ.get("WEAPONS", "detail") == "detail":     # katana/giáo chi tiết thay hộp previz (cùng trục cục bộ)
+    import weapons_detail as wd  # noqa: E402
+    wd.apply()
+
+# máy quay riêng cho bản lookdev (previz nhắm theo hướng cố định nên bị thân/váy che, hoặc kiếm ra ngoài khung)
+def bw(rig, b): return rig.matrix_world @ rig.pose.bones[b].head
+
+
+def flat(v): v = Vector((v.x, v.y, 0)); return v.normalized()
+
+
+def cam_A3(u):     # tay phải Vi nắm giáo: máy phía tay phải, chếch trước mặt; khung từ nắm tay lên tới mặt, cán giáo dựng dọc
+    h = bw(VI, "J_Bip_R_Hand"); at = h.lerp(bw(VI, "J_Bip_C_Head"), A3_AIM)
+    side = flat(bw(VI, "J_Bip_R_UpperArm") - bw(VI, "J_Bip_L_UpperArm"))
+    toL = flat(bw(LINH, "J_Bip_C_Hips") - bw(VI, "J_Bip_C_Hips"))
+    d = (side * A3_SIDE + toL * A3_FWD).normalized() * (A3_DIST - 0.25 * u)     # đẩy máy vào nhẹ
+    return at + d + up(A3_UP), at
+
+
+def cam_D2(u):     # Linh chém lần 1: qua vai Vi, lùi rộng, nhìn cao hơn để thấy lưỡi kiếm vung
+    return HV0() + D2_OFF, bw(LINH, "J_Bip_C_Neck") + up(D2_UP)
+
+
+A3_AIM, A3_SIDE, A3_FWD, A3_UP, A3_LENS, A3_DIST = (float(v) for v in os.environ.get("A3", "0.45,0.8,0.6,0.1,40,2.4").split(","))
+D2_OFF = Vector([float(v) for v in os.environ.get("D2OFF", "0.7,1.6,0.35").split(",")])
+D2_UP, D2_LENS = (float(v) for v in os.environ.get("D2", "0.35,32").split(","))
+HV0 = G["HV"]
+for s_ in G["S"]:
+    if s_["name"].startswith("A3 "): s_["cam"], s_["lens"] = cam_A3, A3_LENS
+    if s_["name"].startswith("D2 "): s_["cam"], s_["lens"] = cam_D2, D2_LENS
 
 # ---------------------------------------------------------------- 2. nền: chạy nguyên phần 2-6 của lookdev_field.py
 SRC = os.path.join(BUILD, "lookdev_field.py")
@@ -160,15 +196,16 @@ def look(kind):
 sc.render.resolution_x, sc.render.resolution_y = 1920, 1080
 sc.render.resolution_percentage = int(os.environ.get("PCT", "50"))
 sc.eevee.taa_render_samples = int(os.environ.get("SAMPLES", "16"))
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ROOT, "blend", "lookdev_fight.blend"))
+ONLY = {int(v) for v in os.environ.get("ONLY", "").split(",") if v}   # chỉ render vài khung xuất (thử nhanh)
+if not ONLY: bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ROOT, "blend", "lookdev_fight.blend"))
 os.makedirs(OUT, exist_ok=True)
 TEST = "test" in sys.argv
-if TEST or "render" in sys.argv:
+if TEST or ONLY or "render" in sys.argv:
     k = 0; t0 = time.time(); n_done = 0
     for s in S:
         mid = s["n"] // 2
         for i in range(s["n"]):
-            if TEST and i != mid: k += 1; continue
+            if (TEST and i != mid) or (ONLY and k not in ONLY): k += 1; continue
             st = s["s0"] + s["speed"] * i
             sc.frame_set(int(st), subframe=st - int(st))
             look(s["kind"])
@@ -176,7 +213,7 @@ if TEST or "render" in sys.argv:
             loc, at = s["cam"](u)
             place(Vector(loc), Vector(at), s["lens"], s["roll"], s["shake"] * math.exp(-3 * u), k)
             out = os.path.join(OUT, f"f_{k:04d}.png")
-            if TEST or not os.path.exists(out):
+            if TEST or ONLY or not os.path.exists(out):
                 sc.render.filepath = out; bpy.ops.render.render(write_still=True); n_done += 1
                 if n_done % 10 == 1: print(f"@@FRAME {k} {s['name']} {(time.time() - t0) / n_done:.1f}s/frame", flush=True)
             k += 1
